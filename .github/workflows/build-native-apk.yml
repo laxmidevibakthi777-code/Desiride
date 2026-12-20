@@ -2,16 +2,15 @@ name: Build Native Android APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
-  build-apk:
-    name: Build Native Android APK (Kotlin & Compose)
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -20,28 +19,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
-          cache-read-only: false
+          gradle-version: '8.9'
 
-      - name: Assemble Debug APK with Gradle
-        run: |
-          # Generate Gradle wrapper files if binary jar was not committed
-          if [ ! -f "gradlew" ] || [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
-            echo "Generating Gradle wrapper files..."
-            gradle wrapper --gradle-version 8.10.2
-          fi
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
 
-      - name: Upload Native Android APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Desiride-Native-Debug-APK
+          name: Desiride-Native-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
