@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /* User profiles: signed-in users can read profiles and only edit their own (cannot self-unblock). Admin can approve/suspend drivers. */
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if (isOwner(userId)
+        && request.resource.data.role in ['rider', 'driver']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && (!('isBlocked' in request.resource.data) || request.resource.data.isBlocked == false)
+        && (!('phone' in request.resource.data) || request.resource.data.phone is string)
+        && (!('vehicleType' in request.resource.data) || request.resource.data.vehicleType in ['bike', 'erickshaw', 'auto']))
+        || (isSignedIn() && request.auth.token.email.lower() == 'laxmirasoi56@gmail.com');
+      allow update: if (isOwner(userId)
+        && request.resource.data.role in ['rider', 'driver']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && (!('isBlocked' in request.resource.data) || request.resource.data.isBlocked == resource.data.isBlocked)
+        && (!('phone' in request.resource.data) || request.resource.data.phone is string)
+        && (!('vehicleType' in request.resource.data) || request.resource.data.vehicleType in ['bike', 'erickshaw', 'auto']))
+        || (isSignedIn() && request.auth.token.email.lower() == 'laxmirasoi56@gmail.com');
+      allow delete: if false;
+    }
+
+    /* Global settings (fares, 1 km rates, town center): read by any signed-in user, written strictly by laxmirasoi56@gmail.com */
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.token.email.lower() == 'laxmirasoi56@gmail.com';
+    }
+
+    /* Rides collection: only signed-in users can read, create, and follow strict status transitions. */
+    match /rides/{rideId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.riderId == request.auth.uid
+        && request.resource.data.driverId == null
+        && request.resource.data.status == 'searching'
+        && request.resource.data.fareInr is number
+        && request.resource.data.fareInr > 0
+        && request.resource.data.fareInr <= 10000
+        && request.resource.data.distanceKm is number
+        && request.resource.data.distanceKm > 0
+        && request.resource.data.vehicleType in ['bike', 'erickshaw', 'auto']
+        && request.resource.data.pickupLandmark is string
+        && request.resource.data.pickupLandmark.size() > 0
+        && request.resource.data.dropLandmark is string
+        && request.resource.data.dropLandmark.size() > 0
+        && (!('rideMode' in request.resource.data) || request.resource.data.rideMode in ['solo', 'shared'])
+        && (!('seatsRequested' in request.resource.data) || (request.resource.data.seatsRequested is number && request.resource.data.seatsRequested >= 1 && request.resource.data.seatsRequested <= 4));
+
+      allow update: if isSignedIn()
+        && request.resource.data.riderId == resource.data.riderId
+        && request.resource.data.fareInr == resource.data.fareInr
+        && request.resource.data.vehicleType == resource.data.vehicleType
+        && request.resource.data.distanceKm == resource.data.distanceKm
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (!('startPin' in resource.data) || request.resource.data.startPin == resource.data.startPin)
+        && (!('rideMode' in resource.data) || request.resource.data.rideMode == resource.data.rideMode)
+        && (!('soloFareInr' in resource.data) || request.resource.data.soloFareInr == resource.data.soloFareInr)
+        && (!('poolDiscountPct' in resource.data) || request.resource.data.poolDiscountPct == resource.data.poolDiscountPct)
+        && (!('seatsRequested' in resource.data) || request.resource.data.seatsRequested == resource.data.seatsRequested)
+        && (
+          /* Rider cancels before ride starts */
+          (resource.data.riderId == request.auth.uid
+            && resource.data.status in ['searching', 'accepted']
+            && request.resource.data.status == 'cancelled')
+          ||
+          /* Rider rates completed trip (1 to 5 stars) */
+          (resource.data.riderId == request.auth.uid
+            && resource.data.status == 'completed'
+            && request.resource.data.status == 'completed'
+            && request.resource.data.driverId == resource.data.driverId
+            && request.resource.data.rating is number
+            && request.resource.data.rating >= 1
+            && request.resource.data.rating <= 5)
+          ||
+          /* Any signed-in driver atomically claims a searching ride */
+          (resource.data.status == 'searching'
+            && resource.data.driverId == null
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.driverId == request.auth.uid)
+          ||
+          /* Assigned driver moves ride from accepted -> started -> completed */
+          (resource.data.driverId == request.auth.uid
+            && request.resource.data.driverId == resource.data.driverId
+            && (
+              (resource.data.status == 'accepted' && request.resource.data.status == 'started')
+              || (resource.data.status == 'started' && request.resource.data.status == 'completed')
+            ))
+          ||
+          /* Assigned driver releases accepted ride before boarding so another driver can pick it up */
+          (resource.data.driverId == request.auth.uid
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == 'searching'
+            && request.resource.data.driverId == null)
+          ||
+          /* Assigned driver updates live GPS coordinates or quick messages while ride is accepted or started */
+          (resource.data.driverId == request.auth.uid
+            && request.resource.data.driverId == resource.data.driverId
+            && resource.data.status in ['accepted', 'started']
+            && request.resource.data.status == resource.data.status)
+          ||
+          /* Rider sends quick messages while ride is accepted or started */
+          (resource.data.riderId == request.auth.uid
+            && request.resource.data.driverId == resource.data.driverId
+            && resource.data.status in ['accepted', 'started']
+            && request.resource.data.status == resource.data.status)
+        );
+
+      allow delete: if false;
+    }
+
+    /* Shared crowdsourced driver route paths & key landmarks: readable & contributable by signed-in drivers/riders */
+    match /map_paths/{pathId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.resource.data.corridorKey is string
+        && request.resource.data.polyline is list
+        && request.resource.data.polyline.size() >= 2
+        && request.resource.data.polyline.size() <= 200
+        && request.resource.data.distanceKm is number
+        && request.resource.data.distanceKm > 0;
+      allow delete: if false;
+    }
+  }
+}

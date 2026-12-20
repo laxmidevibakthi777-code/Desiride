@@ -1,0 +1,6 @@
+{
+  "name": "GaonRide",
+  "description": "Fast, mobile-first local ride booking PWA for Bike, Auto, and E-Rickshaw in Indian towns.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

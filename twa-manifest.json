@@ -1,0 +1,31 @@
+{
+  "packageId": "desiride.ai.studio",
+  "host": "ais-dev-fr7fnvbo4lbhgrdb35byqs-986672570547.asia-southeast1.run.app",
+  "name": "DesiRide",
+  "launcherName": "DesiRide",
+  "themeColor": "#0F172A",
+  "navigationColor": "#0F172A",
+  "backgroundColor": "#F8FAFC",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ais-dev-fr7fnvbo4lbhgrdb35byqs-986672570547.asia-southeast1.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-dev-fr7fnvbo4lbhgrdb35byqs-986672570547.asia-southeast1.run.app/pwa-maskable-512x512.png",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-dev-fr7fnvbo4lbhgrdb35byqs-986672570547.asia-southeast1.run.app/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://ais-dev-fr7fnvbo4lbhgrdb35byqs-986672570547.asia-southeast1.run.app/"
+}
