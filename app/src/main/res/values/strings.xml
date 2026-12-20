@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Desiride</string>
+    <string name="location_service_channel_name">Desiride Driver Location</string>
+    <string name="location_service_channel_desc">Active background GPS broadcast for rider navigation</string>
+    <string name="location_service_notification_title">Desiride Driver Active</string>
+    <string name="location_service_notification_text">Broadcasting real-time location to passengers</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="desi_dark">#0F172A</color>
+    <color name="desi_saffron">#F59E0B</color>
+    <color name="desi_emerald">#10B981</color>
+    <color name="desi_red">#EF4444</color>
+    <color name="slate_50">#F8FAFC</color>
+    <color name="slate_900">#0F172A</color>
+</resources>
